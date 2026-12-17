@@ -1,0 +1,112 @@
+[
+  {
+    "id": "INC-001",
+    "title": "Memory leak caused out-of-memory crashes in order service",
+    "description": "After release 2.4 the order service pods began restarting every few hours. Memory usage climbed steadily until the container hit its memory limit and was killed with an out-of-memory error.",
+    "root_cause": "A new in-memory cache stored every processed order and never evicted old entries, causing a memory leak.",
+    "impact": "Repeated pod crashes, failed checkout requests and about 40 minutes of degraded service.",
+    "resolution": "Rolled back to the previous version, added a bounded cache with eviction, and set memory limits with alerts.",
+    "tags": ["memory", "out-of-memory", "crash", "cache", "memory leak"],
+    "risk_category": "memory",
+    "severity": "High"
+  },
+  {
+    "id": "INC-002",
+    "title": "High CPU consumption from image processing feature",
+    "description": "A new image resizing feature ran synchronously inside the API request path. CPU usage on the API pods stayed above 95 percent and response times grew sharply, making the service unstable.",
+    "root_cause": "Compute-heavy processing was added to the request thread without load testing or CPU limits.",
+    "impact": "High latency, request timeouts and autoscaler thrashing for several hours.",
+    "resolution": "Moved image processing to a background worker queue and added CPU based autoscaling.",
+    "tags": ["cpu", "high cpu", "latency", "feature", "instability"],
+    "risk_category": "cpu",
+    "severity": "High"
+  },
+  {
+    "id": "INC-003",
+    "title": "Traffic surge caused service unavailability during flash sale",
+    "description": "A marketing campaign produced ten times the normal request volume. The checkout service could not scale quickly enough and returned errors to customers, leaving the service unavailable.",
+    "root_cause": "Insufficient capacity planning and no gradual rollout; the release changed request handling just before a known traffic peak.",
+    "impact": "Complete checkout outage for 25 minutes and significant lost revenue.",
+    "resolution": "Pre-scaled replicas before campaigns, added rate limiting and adopted canary releases outside peak traffic windows.",
+    "tags": ["traffic", "high traffic", "outage", "unavailable", "scaling", "load"],
+    "risk_category": "traffic",
+    "severity": "Critical"
+  },
+  {
+    "id": "INC-004",
+    "title": "Dependency update introduced library compatibility problems",
+    "description": "A routine upgrade of a serialization library to a new major version changed its default behaviour. The application started but several API endpoints returned malformed responses.",
+    "root_cause": "The dependency update contained breaking changes and integration tests did not cover the affected endpoints.",
+    "impact": "Partner integrations failed for two hours until the change was reverted.",
+    "resolution": "Reverted the dependency version, pinned exact versions and added compatibility tests for all public endpoints.",
+    "tags": ["dependency", "library", "upgrade", "compatibility", "breaking change"],
+    "risk_category": "dependency",
+    "severity": "Medium"
+  },
+  {
+    "id": "INC-005",
+    "title": "Configuration change caused application startup failure",
+    "description": "An environment variable was renamed in the deployment configuration but not in the application settings. New instances failed to start and the rollout stalled with the service partially down.",
+    "root_cause": "Configuration change was not validated in a staging environment and the application had no startup configuration check.",
+    "impact": "Half of the instances were unavailable until the configuration was corrected.",
+    "resolution": "Restored the previous configuration, added schema validation of settings at startup and a staging smoke test.",
+    "tags": ["configuration", "startup", "environment variable", "settings", "failure"],
+    "risk_category": "configuration",
+    "severity": "High"
+  },
+  {
+    "id": "INC-006",
+    "title": "Unsuccessful deployment required rollback after schema migration",
+    "description": "A release included a database schema migration that was not backward compatible. The new version failed health checks during rollout and the deployment had to be rolled back manually.",
+    "root_cause": "Database migration and application release were coupled, with no tested rollback procedure.",
+    "impact": "One hour of failed deployment and a manual rollback with temporary read-only mode.",
+    "resolution": "Introduced backward compatible migrations, automated rollback on failed health checks and rollback rehearsals.",
+    "tags": ["rollback", "deployment failure", "database", "migration", "health check"],
+    "risk_category": "rollback",
+    "severity": "Medium"
+  },
+  {
+    "id": "INC-007",
+    "title": "Security vulnerability discovered after deployment",
+    "description": "An outdated authentication library with a known vulnerability was shipped to production. The weakness was discovered by an external researcher days after the release.",
+    "root_cause": "Vulnerable transitive dependency was not detected by the scanner configuration used in the pipeline.",
+    "impact": "Emergency patch release, credential rotation and a security audit.",
+    "resolution": "Patched the library, upgraded scanner rules and added dependency vulnerability checks to every build.",
+    "tags": ["security", "vulnerability", "authentication", "library", "patch"],
+    "risk_category": "security",
+    "severity": "Critical"
+  },
+  {
+    "id": "INC-008",
+    "title": "Application passed unit tests but failed under high traffic",
+    "description": "All unit tests passed, but under production load the service exhausted its database connection pool. Requests queued up, latency spiked and the service became unresponsive during high traffic.",
+    "root_cause": "Unit tests could not reveal concurrency limits; no load test was run before release.",
+    "impact": "Slow responses and intermittent errors for all users during peak hours.",
+    "resolution": "Increased and tuned the connection pool, added load testing to the release checklist and enabled autoscaling.",
+    "tags": ["load", "high traffic", "unit tests", "connection pool", "performance"],
+    "risk_category": "traffic",
+    "severity": "High"
+  },
+  {
+    "id": "INC-009",
+    "title": "Large in-memory cache feature increased memory usage and latency",
+    "description": "A recommendation feature loaded the full product catalog into an in-memory cache on every instance. Memory consumption doubled, garbage collection pauses grew and request latency increased under load.",
+    "root_cause": "Memory footprint of the new feature was not estimated and the container memory limit was too low.",
+    "impact": "Slow responses and occasional out-of-memory restarts on busy instances.",
+    "resolution": "Reduced cache size, moved the catalog to a shared cache service and raised memory limits with monitoring.",
+    "tags": ["memory", "cache", "feature", "latency", "garbage collection"],
+    "risk_category": "memory",
+    "severity": "Medium"
+  },
+  {
+    "id": "INC-010",
+    "title": "Unoptimised reporting query spiked CPU and database load",
+    "description": "A new reporting feature ran an expensive computation and query for each request. CPU consumption on the service and database rose sharply and other endpoints became slow.",
+    "root_cause": "The feature was released without profiling CPU hot paths or testing with production sized data.",
+    "impact": "Degraded performance for all endpoints during business hours.",
+    "resolution": "Added caching and pagination, optimised the query and introduced CPU usage alerts.",
+    "tags": ["cpu", "database", "feature", "performance", "reporting"],
+    "risk_category": "cpu",
+    "severity": "Medium"
+  }
+]
